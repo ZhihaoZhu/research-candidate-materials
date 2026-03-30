@@ -1,0 +1,4 @@
+modal
+datasets
+openai
+python-dotenv
