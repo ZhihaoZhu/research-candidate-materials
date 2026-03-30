@@ -14,7 +14,7 @@ def extract_from_xml(completion, tag):
     return completion[start_idx:end_idx].strip()
 
 
-def generate_response_batch(model, tokenizer, messages_list, max_new_tokens=150):
+def generate_response_batch(model, tokenizer, messages_list, max_new_tokens=250):
     """
     Generate responses for multiple message lists using GPU batching with Unsloth optimizations.
     """
@@ -98,7 +98,11 @@ def run_accuracy_evaluation(
             ground_truth_playbook = extract_from_xml(completion["content"], "playbook")
 
             total += 1
-            if selected_playbook == ground_truth_playbook:
+            if (
+                selected_playbook is not None
+                and ground_truth_playbook is not None
+                and selected_playbook.strip().lower() == ground_truth_playbook.strip().lower()
+            ):
                 correct += 1
 
     accuracy = (correct / total) * 100 if total > 0 else 0

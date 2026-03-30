@@ -3,7 +3,7 @@ import os
 import shutil
 import time
 
-from dataset_loaders import load_select_playbook_dataset, convert_to_dataset
+from dataset_loaders import load_select_playbook_dataset, convert_to_dataset, downsample_default_class
 from utils import (
     load_models,
     run_accuracy_evaluation,
@@ -28,27 +28,46 @@ MODEL_NAME = "Qwen/Qwen3-0.6B"
 MODEL_ARGS = {
     "max_seq_length": 8192,
     "load_in_8bit": False,
-    "load_in_4bit": False,
-    "full_finetuning": True,
+    "load_in_4bit": True,
+    "full_finetuning": False,
+}
+
+LORA_CONFIG = {
+    "r": 32,
+    "lora_alpha": 64,
+    "target_modules": [
+        "q_proj", "k_proj", "v_proj", "o_proj",
+        "gate_proj", "up_proj", "down_proj",
+    ],
+    "lora_dropout": 0.05,
+    "bias": "none",
+    "use_rslora": True,
 }
 
 RUN_TIMEOUT = 2 * 60 * 60  # 2 hours
 
-NUM_ACCURACY_EVAL_SAMPLES = 200
+NUM_ACCURACY_EVAL_SAMPLES = 500
 
 def load_training_args():
     from trl import SFTConfig
 
     training_args = SFTConfig(
-        learning_rate=1e-5,
-        lr_scheduler_type="constant",
+        learning_rate=2e-4,
+        lr_scheduler_type="cosine",
+        warmup_ratio=0.05,
+        weight_decay=0.01,
         per_device_train_batch_size=8,
         per_device_eval_batch_size=8,
-        num_train_epochs=1,
+        num_train_epochs=3,
         output_dir="outputs",
         eval_strategy="steps",
         eval_steps=50,
         logging_steps=10,
+        save_strategy="steps",
+        save_steps=50,
+        load_best_model_at_end=True,
+        metric_for_best_model="eval_loss",
+        greater_is_better=False,
     )
 
     return training_args
@@ -86,6 +105,8 @@ def train(
         {"config": config, **MODEL_ARGS},
         for_inference=False,
     )
+
+    model = FastLanguageModel.get_peft_model(model, **LORA_CONFIG)
 
     train_dataset = convert_to_dataset(messages_list, completions, tokenizer)
     valid_dataset = convert_to_dataset(valid_messages_list, valid_completions, tokenizer)
@@ -185,6 +206,9 @@ def train(
 def main():
     messages_list, _, completions = load_select_playbook_dataset(
         "select_playbook_train.jsonl"
+    )
+    messages_list, completions = downsample_default_class(
+        messages_list, completions, max_default=200
     )
     valid_messages_list, _, valid_completions = load_select_playbook_dataset(
         "select_playbook_valid.jsonl"
