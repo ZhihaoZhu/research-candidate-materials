@@ -65,7 +65,7 @@ pip install -r requirements.txt
 This project uses [Modal](https://modal.com/docs) to run training on remote GPUs. To authenticate:
 
 ```bash
-modal token set --token-id ak-odkAMMVVVgOaNKjGWSpwfc --token-secret as-8ZSS1KJoIPHyHp9lsHgkR7 --profile=decagon-interview
+modal token set --token-id [] --token-secret []  --profile=decagon-interview
 modal profile activate decagon-interview
 ```
 
@@ -102,13 +102,3 @@ We do not currently support accessing logs through the Modal Web UI.
 - **OpenAI API reference**: https://platform.openai.com/docs/api-reference/introduction
 
 Good luck!
-
-
-  <!-- 1. LoRA instead of full finetuning — preserve pre-trained generalization ability
-  2. Cosine LR schedule + warmup + weight decay — better convergence and regularization
-  3. Larger base model (Qwen3-4B with 4-bit) — better reading comprehension, fits easily on H100
-  4. Downsample "default" class — 27% of train data, creates prediction bias
-  5. Shuffle playbook order in options — prevent positional shortcuts
-  6. Robust evaluation — case-insensitive matching, normalize whitespace
-  7. Synthetic data via OpenAI API — generate diverse companies/playbooks to close the distribution gap
-  8. Evaluate on full test set — 200 samples gives high variance -->
