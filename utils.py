@@ -120,10 +120,25 @@ def load_models(
     """
     from unsloth import FastLanguageModel
 
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=model_name,
-        **model_args,
-    )
+    load_kwargs = dict(model_args)
+
+    try:
+        model, tokenizer = FastLanguageModel.from_pretrained(
+            model_name=model_name,
+            **load_kwargs,
+        )
+    except TypeError as exc:
+        if "max_position_embeddings" not in str(exc):
+            raise
+
+        # Some Qwen3 / Unsloth combinations reject the sequence-length override
+        # during model construction. Fall back to the model default context size.
+        load_kwargs.pop("config", None)
+        load_kwargs.pop("max_seq_length", None)
+        model, tokenizer = FastLanguageModel.from_pretrained(
+            model_name=model_name,
+            **load_kwargs,
+        )
 
     if for_inference:
         FastLanguageModel.for_inference(model)

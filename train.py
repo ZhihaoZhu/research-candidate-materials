@@ -28,7 +28,7 @@ MODEL_NAME = "Qwen/Qwen3-0.6B"
 MODEL_ARGS = {
     "max_seq_length": 8192,
     "load_in_8bit": False,
-    "load_in_4bit": True,
+    "load_in_4bit": False,
     "full_finetuning": False,
 }
 
@@ -94,15 +94,13 @@ def train(
     # Import unsloth first, then transformers for proper optimization
     from unsloth import FastLanguageModel
     from trl import SFTTrainer
-    from transformers.models.auto.configuration_auto import AutoConfig
     import torch
 
     torch._dynamo.config.disable = True
-    config = AutoConfig.from_pretrained(MODEL_NAME)
 
     model, tokenizer = load_models(
         MODEL_NAME,
-        {"config": config, **MODEL_ARGS},
+        MODEL_ARGS,
         for_inference=False,
     )
 
